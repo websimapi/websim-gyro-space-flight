@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gyro Space Flight</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="startScreen">
+            <h1>GYRO FLIGHT</h1>
+            <p>Tilt your device to control pitch and roll</p>
+            <p>Touch left/right to control yaw</p>
+            <p>Touch top/bottom to control thrust</p>
+            <button id="startButton">START FLIGHT</button>
+        </div>
+        <div id="gameUI">
+            <div id="speed">SPEED: <span id="speedValue">0</span></div>
+            <div id="score">DISTANCE: <span id="scoreValue">0</span></div>
+        </div>
+        <div id="gameOver" style="display: none;">
+            <h2>COLLISION!</h2>
+            <p>Distance Traveled: <span id="finalScore">0</span></p>
+            <button id="restartButton">RESTART</button>
+        </div>
+    </div>
+    
+    <script type="module" src="controls.js"></script>
+    <script type="module" src="game.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
