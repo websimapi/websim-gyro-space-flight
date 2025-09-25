@@ -21,6 +21,9 @@ class SpaceFlightGame {
         this.obstacleSpawnRate = 0.02;
         this.obstacleSpeed = 0.05;
         this.cameraMode = 'third';
+        this.worldZ = 0;              // Distance progressed forward
+        this.chunkLength = 100;       // Length of each procedural chunk
+        this.activeChunks = new Map(); // chunkIndex -> [obstacles]
         
         this.init();
     }
@@ -123,13 +126,7 @@ class SpaceFlightGame {
         });
         
         const obstacle = new THREE.Mesh(geometry, material);
-        
-        // Spawn obstacles ahead of the spaceship
-        obstacle.position.set(
-            (Math.random() - 0.5) * 20,
-            (Math.random() - 0.5) * 20,
-            -50 - Math.random() * 50
-        );
+        // Position set by chunk generator
         
         obstacle.rotation.set(
             Math.random() * Math.PI,
@@ -145,11 +142,16 @@ class SpaceFlightGame {
             }
         };
         
-        this.scene.add(obstacle);
-        this.obstacles.push(obstacle);
+        // Added to scene/arrays by chunk generator
+        return obstacle;
     }
     
     updateObstacles() {
+        // Ensure chunks ahead are generated and old ones are cleaned up
+        const currentChunk = Math.floor(this.worldZ / this.chunkLength);
+        for (let i = currentChunk; i <= currentChunk + 4; i++) if (!this.activeChunks.has(i)) this.generateChunk(i);
+        this.cleanupChunks(currentChunk - 2);
+        
         for (let i = this.obstacles.length - 1; i >= 0; i--) {
             const obstacle = this.obstacles[i];
             
@@ -176,10 +178,7 @@ class SpaceFlightGame {
             }
         }
         
-        // Spawn new obstacles
-        if (Math.random() < this.obstacleSpawnRate + this.speed * 0.01) {
-            this.createObstacle();
-        }
+        // Chunk system handles spawning; no random spawns here
     }
     
     updateSpaceship() {
@@ -191,10 +190,10 @@ class SpaceFlightGame {
         const yaw = this.controls.getYaw();
         const thrust = this.controls.getThrust();
         
-        // Apply gyroscope rotation
+        // Visual tilt only; prevent turning around
         this.spaceship.rotation.x = Math.PI/2 + rotation.x;
         this.spaceship.rotation.z = rotation.z;
-        this.spaceship.rotation.y += yaw * 0.02;
+        this.spaceship.rotation.y = THREE.MathUtils.clamp(yaw * 0.3, -0.25, 0.25);
         
         // Apply thrust to speed
         this.speed += thrust * 0.001;
@@ -204,13 +203,16 @@ class SpaceFlightGame {
         this.speed += this.acceleration;
         this.speed = Math.min(this.speed, this.maxSpeed);
         
+        // Progress forward (used for chunking)
+        this.worldZ += this.speed;
+        
         // Update engine glow based on speed
         this.engineGlow.scale.setScalar(0.5 + this.speed * 0.5);
         this.engineGlow.material.opacity = 0.5 + this.speed * 0.3;
         
-        // Move spaceship based on rotation
-        this.spaceship.position.x += Math.sin(this.spaceship.rotation.y) * this.speed * 0.1;
-        this.spaceship.position.y += Math.sin(rotation.x) * this.speed * 0.1;
+        // Strafe-only movement (no turning around)
+        this.spaceship.position.x += (yaw - rotation.z) * this.speed * 0.2;
+        this.spaceship.position.y += Math.sin(rotation.x) * this.speed * 0.2;
         
         // Keep spaceship in bounds
         this.spaceship.position.x = Math.max(-10, Math.min(10, this.spaceship.position.x));
@@ -269,6 +271,9 @@ class SpaceFlightGame {
         this.gameState = 'start';
         this.speed = 0;
         this.score = 0;
+        this.worldZ = 0;
+        this.activeChunks.forEach(obsArr => obsArr.forEach(o => this.scene.remove(o)));
+        this.activeChunks.clear();
         
         // Reset spaceship position
         this.spaceship.position.set(0, 0, 0);
@@ -327,6 +332,32 @@ class SpaceFlightGame {
         this.updateCamera();
         
         this.renderer.render(this.scene, this.camera);
+    }
+    
+    generateChunk(index) {
+        const zStart = -(index + 1) * this.chunkLength;
+        const zEnd = -index * this.chunkLength;
+        const density = 12 + Math.floor(this.speed * 20);
+        const created = [];
+        
+        for (let i = 0; i < density; i++) {
+            const obs = this.createObstacle();
+            obs.position.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, zStart + Math.random() * (zEnd - zStart));
+            this.scene.add(obs);
+            this.obstacles.push(obs);
+            created.push(obs);
+        }
+        
+        this.activeChunks.set(index, created);
+    }
+    
+    cleanupChunks(minKeepIndex) {
+        for (const [idx, arr] of this.activeChunks.entries()) {
+            if (idx < minKeepIndex) {
+                arr.forEach(o => this.scene.remove(o));
+                this.activeChunks.delete(idx);
+            }
+        }
     }
 }
 
