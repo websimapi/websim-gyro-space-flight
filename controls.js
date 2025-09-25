@@ -80,7 +80,7 @@ export class Controls {
             const screenHeight = window.innerHeight;
             
             // Yaw control (left/right swipe)
-            this.yaw = (deltaX / screenWidth) * 2;
+            this.yaw = -(deltaX / screenWidth) * 2;
             this.yaw = Math.max(-1, Math.min(1, this.yaw));
             
             // Thrust control (up/down swipe)
@@ -134,4 +134,3 @@ export class Controls {
         }
     }
 }
-
