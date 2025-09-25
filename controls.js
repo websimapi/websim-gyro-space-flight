@@ -44,7 +44,7 @@ export class Controls {
             if (event.alpha !== null && event.beta !== null && event.gamma !== null) {
                 // Convert degrees to radians and apply smoothing
                 const targetX = (event.beta - 90) * Math.PI / 180; // Pitch
-                const targetZ = event.gamma * Math.PI / 180; // Roll
+                const targetZ = -(event.gamma) * Math.PI / 180; // Roll (inverted)
                 
                 this.rotation.x += (targetX - this.rotation.x) * this.smoothing;
                 this.rotation.z += (targetZ - this.rotation.z) * this.smoothing;
