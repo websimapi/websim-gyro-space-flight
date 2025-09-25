@@ -20,6 +20,7 @@ class SpaceFlightGame {
         this.stars = [];
         this.obstacleSpawnRate = 0.02;
         this.obstacleSpeed = 0.05;
+        this.cameraMode = 'third';
         
         this.init();
     }
@@ -58,6 +59,9 @@ class SpaceFlightGame {
         this.renderer.setClearColor(0x000000);
         
         window.addEventListener('resize', () => this.handleResize());
+        const tap = () => { if (this.gameState === 'playing') this.toggleCamera(); };
+        this.renderer.domElement.addEventListener('touchend', tap);
+        this.renderer.domElement.addEventListener('click', tap);
     }
     
     setupLighting() {
@@ -214,10 +218,6 @@ class SpaceFlightGame {
         
         // Update score
         this.score += this.speed;
-        
-        // Update camera to follow spaceship with slight delay
-        this.camera.position.x += (this.spaceship.position.x - this.camera.position.x) * 0.1;
-        this.camera.position.y += (this.spaceship.position.y + 2 - this.camera.position.y) * 0.1;
     }
     
     updateStarField() {
@@ -289,6 +289,28 @@ class SpaceFlightGame {
         document.getElementById('scoreValue').textContent = Math.floor(this.score);
     }
     
+    updateCamera() {
+        if (this.cameraMode === 'third') {
+            this.camera.position.x += (this.spaceship.position.x - this.camera.position.x) * 0.1;
+            this.camera.position.y += (this.spaceship.position.y + 2 - this.camera.position.y) * 0.1;
+            this.camera.position.z += (5 - this.camera.position.z) * 0.1;
+            this.camera.lookAt(this.spaceship.position.x, this.spaceship.position.y, this.spaceship.position.z - 5);
+        } else {
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.spaceship.quaternion);
+            const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.spaceship.quaternion);
+            const cockpitPos = new THREE.Vector3().copy(this.spaceship.position)
+                .add(forward.clone().multiplyScalar(0.5))
+                .add(up.clone().multiplyScalar(0.1));
+            this.camera.position.lerp(cockpitPos, 0.5);
+            const lookTarget = new THREE.Vector3().copy(this.spaceship.position).add(forward.clone().multiplyScalar(10));
+            this.camera.lookAt(lookTarget);
+        }
+    }
+    
+    toggleCamera() {
+        this.cameraMode = this.cameraMode === 'third' ? 'cockpit' : 'third';
+    }
+    
     handleResize() {
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
@@ -302,6 +324,7 @@ class SpaceFlightGame {
         this.updateObstacles();
         this.updateStarField();
         this.updateUI();
+        this.updateCamera();
         
         this.renderer.render(this.scene, this.camera);
     }
@@ -309,4 +332,3 @@ class SpaceFlightGame {
 
 // Start the game when page loads
 new SpaceFlightGame();
-
