@@ -211,8 +211,10 @@ class SpaceFlightGame {
         this.engineGlow.material.opacity = 0.5 + this.speed * 0.3;
         
         // Strafe-only movement (no turning around)
-        this.spaceship.position.x += (yaw - rotation.z) * this.speed * 0.2;
-        this.spaceship.position.y += Math.sin(rotation.x) * this.speed * 0.2;
+        this.spaceship.position.x += yaw * this.speed * 0.25;
+        const verticalInput = THREE.MathUtils.clamp(rotation.x, -0.5, 0.5);
+        this.spaceship.position.y += verticalInput * this.speed * 0.05;
+        this.spaceship.position.y += (0 - this.spaceship.position.y) * 0.02;
         
         // Keep spaceship in bounds
         this.spaceship.position.x = Math.max(-10, Math.min(10, this.spaceship.position.x));
